@@ -1,5 +1,4 @@
 from flask import Flask, request, jsonify, render_template_string
-import asyncio
 from worker import execute_channel_action
 
 app = Flask(__name__)
@@ -28,10 +27,10 @@ HTML_DASHBOARD = """
         <h2>Instant Bot Dispatcher</h2>
         <form method="POST" action="/dispatch">
             <label>TARGET URL:</label>
-            <input type="text" name="url" required placeholder="https://www.youtube.com/watch?v=...">
+            <input type="text" name="url" required placeholder="https://www.youtube.com/@channel">
 
-            <label>NUMBER OF BOTS (1 to 15):</label>
-            <input type="number" name="bot_count" min="1" max="15" value="5" required>
+            <label>NUMBER OF BOTS (1 to 5):</label>
+            <input type="number" name="bot_count" min="1" max="5" value="2" required>
 
             <label>ACTION:</label>
             <select name="action">
@@ -56,18 +55,15 @@ def dispatch():
     action = request.form.get("action")
     bot_count = int(request.form.get("bot_count", 1))
 
-    # Clamp bot count to prevent Render free tier crashes
-    bot_count = max(1, min(bot_count, 15))
-    bot_ids = [f"auto_bot_{i+1}" for i in range(bot_count)]
+    # Clamp to max 5 on free tier so total run stays under timeout
+    bot_count = max(1, min(bot_count, 5))
+    results = []
 
-    async def run_batch():
-        results = []
-        for bot_id in bot_ids:
-            res = await execute_channel_action(bot_id, channel_url, action)
-            results.append(res)
-        return results
+    for i in range(bot_count):
+        bot_id = f"auto_bot_{i+1}"
+        res = execute_channel_action(bot_id, channel_url, action)
+        results.append(res)
 
-    results = asyncio.run(run_batch())
     return jsonify({
         "target": channel_url,
         "action": action,
