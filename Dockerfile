@@ -5,7 +5,6 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Pre-install libatomic1 so Playwright's bundled Node.js binary can run
 RUN apt-get update && \
     apt-get install -y --no-install-recommends libatomic1 && \
     rm -rf /var/lib/apt/lists/*
@@ -19,4 +18,4 @@ COPY . .
 
 EXPOSE 5000
 
-CMD ["gunicorn", "-b", "0.0.0.0:5000", "--workers=1", "--threads=4", "--timeout=120", "app:app"]
+CMD ["gunicorn", "-b", "0.0.0.0:5000", "--workers=1", "--threads=1", "--timeout=180", "app:app"]
